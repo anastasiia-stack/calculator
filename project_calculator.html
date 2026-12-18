@@ -230,7 +230,7 @@
       <p class="section-label">Накладні витрати</p>
       <div class="cost-item" style="max-width:260px;">
         <label for="c-ovh-pct">Накладні, % від виручки</label>
-        <input type="number" id="c-ovh-pct" value="43" min="0" max="100" step="0.5" inputmode="decimal" oninput="updatePlan()">
+        <input type="number" id="c-ovh-pct" value="41.5" min="0" max="100" step="0.1" inputmode="decimal" oninput="updatePlan()">
       </div>
       <p class="fixed-note">Накладні рахуються як відсоток від вартості проекту (у 2026 році — 43%). Тривалість проекту на них не впливає.</p>
     </div>
@@ -239,7 +239,7 @@
       <p class="section-label">Результат</p>
       <div class="results-grid">
         <div class="result-row"><span class="lbl">Виручка, грн</span><span class="rval" id="r-uah">—</span></div>
-        <div class="result-row"><span class="lbl">Накладні (<span id="r-ovh-pct">43</span>% від виручки)</span><span class="rval" id="r-overhead">—</span></div>
+        <div class="result-row"><span class="lbl">Накладні (<span id="r-ovh-pct">41,5</span>% від виручки)</span><span class="rval" id="r-overhead">—</span></div>
         <div class="result-row"><span class="lbl">Залишається після маржі</span><span class="rval" id="r-after-margin">—</span></div>
         <div class="result-row"><span class="lbl">Доступно на пряму ЗП</span><span class="rval" id="r-payroll">—</span></div>
         <div class="result-row"><span class="lbl">Середня ставка команди</span><span class="rval" id="r-avgrate">—</span></div>
@@ -399,7 +399,7 @@
 <script>
 const MIN_MARGIN = 20;
 const LOSS_MARGIN = 15;
-const OVH_DEFAULT = 43;   // накладні, % від виручки після податку (2026)
+const OVH_DEFAULT = 41.5;   // накладні, % від виручки після податку (оцінка на 2027; факт 2026 сума÷сума = 40,9%)
 const TAX_PCT = 5;        // податок з кожного надходження — в інтерфейсі не показуємо
 const CUSHION_PCT = 5;    // подушка, % від SOW клієнту
 const RATE_ART = 385;
