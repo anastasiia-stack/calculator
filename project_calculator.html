@@ -221,8 +221,8 @@
         <input type="range" min="42" max="58" step="0.5" value="51.4" id="rate" oninput="updatePlan()">
       </div>
       <div class="slider-group" style="margin-bottom:0">
-        <div class="slider-header"><label>Цільова маржа</label><span class="val" id="margin-out">30%</span></div>
-        <input type="range" min="10" max="60" step="1" value="30" id="margin" oninput="updatePlan()">
+        <div class="slider-header"><label>Цільова маржа</label><span class="val" id="margin-out">15%</span></div>
+        <input type="range" min="0" max="60" step="1" value="15" id="margin" oninput="updatePlan()">
       </div>
     </div>
 
@@ -238,7 +238,7 @@
     <div class="card">
       <p class="section-label">Результат</p>
       <div class="results-grid">
-        <div class="result-row"><span class="lbl">Вартість проекту, грн</span><span class="rval" id="r-uah">—</span></div>
+        <div class="result-row"><span class="lbl">Виручка, грн</span><span class="rval" id="r-uah">—</span></div>
         <div class="result-row"><span class="lbl">Накладні (<span id="r-ovh-pct">43</span>% від виручки)</span><span class="rval" id="r-overhead">—</span></div>
         <div class="result-row"><span class="lbl">Залишається після маржі</span><span class="rval" id="r-after-margin">—</span></div>
         <div class="result-row"><span class="lbl">Доступно на пряму ЗП</span><span class="rval" id="r-payroll">—</span></div>
@@ -399,7 +399,8 @@
 <script>
 const MIN_MARGIN = 22;
 const LOSS_MARGIN = 13;
-const OVH_DEFAULT = 43;   // накладні, % від виручки (2026)
+const OVH_DEFAULT = 43;   // накладні, % від виручки після податку (2026)
+const TAX_PCT = 5;        // податок з кожного надходження — в інтерфейсі не показуємо
 const CUSHION_PCT = 7;    // подушка, % від SOW клієнту
 const RATE_ART = 400;
 const RATE_ANIM = 466;
@@ -462,13 +463,14 @@ function calcPlan() {
   const rate = parseFloat($('rate').value) || 51.4;
   const marginPct = parseFloat($('margin').value) || 0;
   const ovhPct = getOvhPct();
-  const budgetUah = budget * rate;
-  const overhead = budgetUah * ovhPct;
-  const afterMargin = budgetUah * (1 - marginPct / 100);
+  const budgetUah = budget * rate;                       // сума в грн до податку
+  const revenue = budgetUah * (1 - TAX_PCT / 100);       // виручка після податку
+  const overhead = revenue * ovhPct;
+  const afterMargin = revenue * (1 - marginPct / 100);
   const available = afterMargin - overhead;
   const avgRate = getAvgRate(planType);
   const hours = budget > 0 && available > 0 ? Math.round(available / avgRate) : 0;
-  return { budget, rate, marginPct, ovhPct, budgetUah, overhead, afterMargin, available, avgRate, hours };
+  return { budget, rate, marginPct, ovhPct, budgetUah, revenue, overhead, afterMargin, available, avgRate, hours };
 }
 
 function updatePlan() {
@@ -478,7 +480,7 @@ function updatePlan() {
   $('margin-out').textContent = p.marginPct + '%';
   $('r-ovh-pct').textContent = fmtDec(p.ovhPct * 100);
 
-  $('r-uah').textContent = fmt(p.budgetUah) + ' грн';
+  $('r-uah').textContent = fmt(p.revenue) + ' грн';
   $('r-overhead').textContent = fmt(p.overhead) + ' грн';
   $('r-after-margin').textContent = fmt(p.afterMargin) + ' грн';
   $('r-payroll').textContent = p.available > 0 ? fmt(p.available) + ' грн' : (p.budget > 0 ? '⚠ немає запасу' : '—');
@@ -529,17 +531,18 @@ function runAnalysis() {
   if (!budget || !hours) { $('analysis-result').classList.remove('visible'); return; }
 
   const rate = parseFloat($('a-rate').value) || 51.4;
-  const budgetUah = budget * rate;
+  const budgetUah = budget * rate;                   // сума в грн до податку
+  const revenue = budgetUah * (1 - TAX_PCT / 100);   // виручка після податку
   const avgRate = getAnalysisAvgRate();
   const actualPayroll = hours * avgRate;
-  const overhead = budgetUah * getOvhPct();
+  const overhead = revenue * getOvhPct();
   const totalCosts = actualPayroll + overhead;
-  const profit = budgetUah - totalCosts;
-  const marginPct = (profit / budgetUah) * 100;
+  const profit = revenue - totalCosts;
+  const marginPct = (profit / revenue) * 100;
 
-  // Ціна, потрібна для мін. маржі: P·(1 − ovh − m) = ЗП  =>  P = ЗП / (1 − ovh − m)
+  // Виручка, потрібна для мін. маржі: R·(1 − ovh − m) = ЗП  =>  R = ЗП / (1 − ovh − m); ціна = R / (1 − податок)
   const ovh = getOvhPct();
-  const priceFor = m => { const k = 1 - ovh - m / 100; return k > 0 ? actualPayroll / k : Infinity; };
+  const priceFor = m => { const k = 1 - ovh - m / 100; return k > 0 ? actualPayroll / k / (1 - TAX_PCT / 100) : Infinity; };
   const priceForMinMargin = priceFor(MIN_MARGIN);
   const priceForLossMargin = priceFor(LOSS_MARGIN);
   const priceForMinMarginEur = priceForMinMargin / rate;
@@ -591,7 +594,7 @@ function runAnalysis() {
     $('a-extra-bad').textContent = isFinite(priceForLossMarginEur) ? '€' + fmt(priceForLossMarginEur - budget) : '—';
   }
 
-  $('a-revenue').textContent = fmt(budgetUah) + ' грн';
+  $('a-revenue').textContent = fmt(revenue) + ' грн';
   $('a-overhead').textContent = fmt(overhead) + ' грн';
   $('a-payroll').textContent = fmt(actualPayroll) + ' грн';
   const profitEl = $('a-profit');
@@ -605,7 +608,7 @@ function runBuffer() {
   const name = $('project-name').value.trim();
 
   $('bs-name').textContent = name || '—';
-  $('bs-budget').textContent = p.budget > 0 ? '€' + fmt(p.budget) + ' (' + fmt(p.budgetUah) + ' грн)' : '—';
+  $('bs-budget').textContent = p.budget > 0 ? '€' + fmt(p.budget) + ' (виручка ' + fmt(p.revenue) + ' грн)' : '—';
   $('bs-margin').textContent = fmtDec(p.marginPct) + '%';
   $('bs-ovh').textContent = fmtDec(p.ovhPct * 100) + '% від виручки';
   $('bs-rate').textContent = p.avgRate + ' грн/год (' + getRateLabel(planType) + ')';
@@ -622,8 +625,8 @@ function runBuffer() {
 
   const cushionH = Math.round(p.hours * CUSHION_PCT / 100);
   const team = p.hours - cushionH;
-  const marginKeep = (p.budgetUah - team * p.avgRate - p.overhead) / p.budgetUah * 100;
-  const marginUsed = (p.budgetUah - p.hours * p.avgRate - p.overhead) / p.budgetUah * 100;
+  const marginKeep = (p.revenue - team * p.avgRate - p.overhead) / p.revenue * 100;
+  const marginUsed = (p.revenue - p.hours * p.avgRate - p.overhead) / p.revenue * 100;
 
   $('buf-total-hours').textContent = p.hours + ' год';
   $('buf-cushion-h').textContent = cushionH + ' год (' + CUSHION_PCT + '%)';
