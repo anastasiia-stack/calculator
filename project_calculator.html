@@ -325,14 +325,14 @@
         </div>
 
         <div class="action-box warn" id="a-action-warn" style="display:none">
-          <p class="action-title warn">⚠ Протягнемо — дивіденди покриваємо, але підушка майже не росте</p>
+          <p class="action-title warn">⚠ Протягнемо — планові виплати покриваємо, але підушка майже не росте</p>
           <div class="action-row"><span class="al">Не вистачає до мін. маржі 20%</span><span class="av warn" id="a-gap-warn">—</span></div>
           <div class="action-row"><span class="al">Треба було просити у клієнта</span><span class="av warn" id="a-should-warn">—</span></div>
           <div class="action-row"><span class="al">Доплата від клієнта</span><span class="av warn" id="a-extra-warn">—</span></div>
         </div>
 
         <div class="action-box bad" id="a-action-bad" style="display:none">
-          <p class="action-title bad">❌ Нижче 15% — не покриваємо дивіденди</p>
+          <p class="action-title bad">❌ Нижче 15% — не вистачає на планові виплати</p>
           <div class="action-row"><span class="al">Компанії бракує до 15%</span><span class="av bad" id="a-loss">—</span></div>
           <div class="action-row"><span class="al">Треба було просити у клієнта</span><span class="av bad" id="a-should-bad">—</span></div>
           <div class="action-row"><span class="al">Доплата від клієнта</span><span class="av bad" id="a-extra-bad">—</span></div>
@@ -573,7 +573,7 @@ function runAnalysis() {
     emoji.textContent = '⚠️';
     statusTitle.textContent = 'Протягнемо';
     statusTitle.className = 'status-title warn';
-    statusSub.textContent = 'Дивіденди є, але нижче цілі ' + MIN_MARGIN + '%';
+    statusSub.textContent = 'Планові виплати покриваємо, але нижче цілі ' + MIN_MARGIN + '%';
     marginBig.className = 'status-margin warn';
 
     $('a-action-warn').style.display = 'block';
@@ -583,9 +583,9 @@ function runAnalysis() {
   } else {
     banner.className = 'status-banner bad';
     emoji.textContent = '❌';
-    statusTitle.textContent = 'Нижче дивідендів';
+    statusTitle.textContent = 'Нижче плану';
     statusTitle.className = 'status-title bad';
-    statusSub.textContent = 'Нижче ' + LOSS_MARGIN + '% — прибутку не вистачає на дивіденди';
+    statusSub.textContent = 'Нижче ' + LOSS_MARGIN + '% — прибутку не вистачає на планові виплати';
     marginBig.className = 'status-margin bad';
 
     $('a-action-bad').style.display = 'block';
