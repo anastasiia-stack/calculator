@@ -54,6 +54,12 @@
   .type-btn { flex: 1; padding: 9px 8px; font-size: 12px; font-family: 'DM Sans', sans-serif; font-weight: 400; border: 1px solid var(--border); border-radius: 10px; background: transparent; color: var(--muted); cursor: pointer; transition: all 0.15s; text-align: center; }
   .type-btn:hover { border-color: var(--accent); color: var(--text); }
   .type-btn.active { background: var(--accent-light); border-color: var(--accent); color: var(--accent-text); font-weight: 500; }
+  .client-label { font-size: 12px; color: var(--muted); margin: 14px 0 6px; }
+  .client-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .client-chip { padding: 6px 11px; font-size: 11.5px; font-family: 'DM Sans', sans-serif; border: 1px solid var(--border); border-radius: 999px; background: transparent; color: var(--muted); cursor: pointer; transition: all 0.15s; }
+  .client-chip:hover { border-color: var(--accent); color: var(--text); }
+  .client-chip.active { background: var(--accent-light); border-color: var(--accent); color: var(--accent-text); font-weight: 500; }
+  .client-note { font-size: 11px; color: var(--muted); margin-top: 8px; font-style: italic; }
   .slider-group { margin-bottom: 1.25rem; }
   .slider-group:last-child { margin-bottom: 0; }
   .slider-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
@@ -206,7 +212,10 @@
           <label style="font-size:12px; color:var(--muted);">Співвідношення арт / анімація</label>
           <span class="val" style="font-size:13px;" id="mix-ratio-out">75% арт / 25% анім</span>
         </div>
-        <input type="range" min="10" max="90" step="5" value="75" id="mix-ratio" oninput="updateMixLabel(); updatePlan();">
+        <input type="range" min="10" max="90" step="5" value="75" id="mix-ratio" oninput="clearClient('plan'); updateMixLabel(); updatePlan();">
+        <p class="client-label">Або обери клієнта — співвідношення виставиться саме</p>
+        <div class="client-chips" id="client-chips-plan"></div>
+        <p class="client-note" id="client-note-plan"></p>
       </div>
     </div>
 
@@ -294,7 +303,10 @@
               <span style="font-size:10px;color:var(--muted);">Арт / Анімація</span>
               <span style="font-size:10px;color:var(--text);font-family:DM Mono,monospace;" id="a-mix-ratio-out">75% / 25%</span>
             </div>
-            <input type="range" min="10" max="90" step="5" value="75" id="a-mix-ratio" oninput="updateAMixLabel(); runAnalysis();">
+            <input type="range" min="10" max="90" step="5" value="75" id="a-mix-ratio" oninput="clearClient('analysis'); updateAMixLabel(); runAnalysis();">
+            <p class="client-label" style="font-size:11px;margin-top:10px">Або обери клієнта</p>
+            <div class="client-chips" id="client-chips-analysis"></div>
+            <p class="client-note" id="client-note-analysis"></p>
           </div>
         </div>
       </div>
@@ -419,6 +431,47 @@ function getOvhNum() {
 }
 function getOvhPct() { return getOvhNum() / 100; }
 
+/* ===== Клієнти: співвідношення арт / анімація (округлено) ===== */
+const MIX_CLIENTS = [
+  { id: 'spade',  name: 'Spadegaming',         art: 75, projects: 'Royal House, Mole Miner, Madame Mystery, Legacy of Kong' },
+  { id: 'foxium', name: 'Foxium (маркетинг)',  art: 70, projects: 'Reels Avenue, Bet It on the Glitter, Gold Wired, House of Spin Lux, King Pots' },
+  { id: 'bbg',    name: 'Bang Bang Games',     art: 65, projects: 'Triple Boom, Love Island, Power Surge Respin, Surge Reactor 2, Hot Offer 3, Chesty Coffers, King of Coins' },
+  { id: 'net',    name: 'NetGaming',           art: 65, projects: 'Piggy Buckz, Pigs VS Aliens, Thunderbolt' },
+  { id: 'ela',    name: 'Ela Games',           art: 65, projects: 'Golden Bunny, Indian Call' },
+  { id: 'all41',  name: 'All41',               art: 60, projects: 'Crown Empire Coin, Mariachi' },
+  { id: 'foxanim', name: 'Foxium — анімація з підготовкою арту', art: 10, projects: 'Sacred Gold, Mummies Game, Gods of Wild Totem, Monaco, Phoenix 2' }
+];
+const pickedClient = { plan: null, analysis: null };
+
+function renderClientChips() {
+  ['plan', 'analysis'].forEach(scope => {
+    const box = $('client-chips-' + scope);
+    if (!box) return;
+    box.innerHTML = MIX_CLIENTS.map(c =>
+      '<button type="button" class="client-chip" data-id="' + c.id + '" onclick="pickClient(\'' + scope + '\',\'' + c.id + '\')">' +
+      c.name + ' <span style="opacity:.65">' + c.art + '/' + (100 - c.art) + '</span></button>'
+    ).join('');
+  });
+}
+function markClient(scope) {
+  const id = pickedClient[scope];
+  document.querySelectorAll('#client-chips-' + scope + ' .client-chip').forEach(b => b.classList.toggle('active', b.dataset.id === id));
+  const c = MIX_CLIENTS.find(x => x.id === id);
+  const note = $('client-note-' + scope);
+  if (note) note.textContent = c ? 'Проєкти: ' + c.projects : '';
+}
+function clearClient(scope) { pickedClient[scope] = null; markClient(scope); }
+function pickClient(scope, id) {
+  const c = MIX_CLIENTS.find(x => x.id === id);
+  if (!c) return;
+  pickedClient[scope] = id;
+  if (scope === 'plan') {
+    $('mix-ratio').value = c.art; updateMixLabel(); markClient('plan'); updatePlan();
+  } else {
+    $('a-mix-ratio').value = c.art; updateAMixLabel(); markClient('analysis'); runAnalysis();
+  }
+}
+
 function avgRateFor(t, mixId) {
   if (t === 'art') return RATE_ART;
   if (t === 'anim') return RATE_ANIM;
@@ -432,7 +485,8 @@ function getRateLabel(t) {
   if (t === 'anim') return 'аніматори';
   const el = $('mix-ratio');
   const artPct = el ? parseInt(el.value) : 75;
-  return 'мікс ' + artPct + '/' + (100 - artPct);
+  const pc = MIX_CLIENTS.find(x => x.id === pickedClient.plan);
+  return 'мікс ' + artPct + '/' + (100 - artPct) + (pc ? ' · ' + pc.name : '');
 }
 
 /* ===== Tabs ===== */
@@ -447,6 +501,7 @@ function setType(t) {
   planType = t;
   ['art', 'art_anim', 'anim'].forEach(x => $('btn-' + x).classList.toggle('active', x === t));
   $('mix-ratio-block').style.display = t === 'art_anim' ? 'block' : 'none';
+  if (t !== 'art_anim') clearClient('plan');
   updatePlan();
 }
 
@@ -515,6 +570,7 @@ function setAnalysisType(t) {
   analysisType = t;
   ['art', 'art_anim', 'anim'].forEach(x => $('a-btn-' + x).classList.toggle('active', x === t));
   $('a-mix-ratio-block').style.display = t === 'art_anim' ? 'block' : 'none';
+  if (t !== 'art_anim') clearClient('analysis');
   runAnalysis();
 }
 
@@ -667,6 +723,7 @@ function saveProject() {
     margin: p.marginPct,
     type: planType,
     mix: parseInt($('mix-ratio').value),
+    client: planType === 'art_anim' ? pickedClient.plan : null,
     ovh: getOvhNum(),
     hours: p.hours,
     saved: new Date().toISOString()
@@ -695,6 +752,7 @@ function loadProject(id) {
   $('mix-ratio').value = r.mix || 75;
   updateMixLabel();
   setType(r.type || 'art');   // викликає updatePlan()
+  if (r.client && (r.type === 'art_anim')) { pickedClient.plan = r.client; markClient('plan'); updatePlan(); }
   switchTab('plan');
 }
 
@@ -762,6 +820,7 @@ function copyShareLink() {
   params.set('margin', $('margin').value);
   params.set('type', planType);
   if (planType === 'art_anim') params.set('mix', $('mix-ratio').value);
+  if (planType === 'art_anim' && pickedClient.plan) params.set('client', pickedClient.plan);
   params.set('ovh', getOvhNum());
 
   const url = location.href.split('?')[0].split('#')[0] + '?' + params.toString();
@@ -787,8 +846,10 @@ function loadFromURL() {
   if (p.has('ovh')) $('c-ovh-pct').value = p.get('ovh');
   if (p.has('mix')) { $('mix-ratio').value = p.get('mix'); updateMixLabel(); }
   if (p.has('type')) setType(p.get('type'));
+  if (p.has('client') && p.get('type') === 'art_anim') { pickedClient.plan = p.get('client'); markClient('plan'); updatePlan(); }
 }
 
+renderClientChips();
 renderProjects();
 loadFromURL();
 updatePlan();
